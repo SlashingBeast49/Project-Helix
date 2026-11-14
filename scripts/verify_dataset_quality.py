@@ -117,38 +117,32 @@ def verify_dataset():
 
     # 9. Superheavy Element Prediction Check (Z > 118)
     print(f"\n[5] Superheavy Element Predictions (Z > 118 Test)")
-    from scripts.train_model import get_extended_placement, generate_electron_config, engineer_features
+    from scripts.train_model import get_extended_placement, generate_electron_config, predict_element_properties
 
-    test_z_values = [119, 120, 126, 137, 164, 172]
+    test_z_values = [119, 120, 126, 137, 164, 168, 172]
     for z in test_z_values:
         placement = get_extended_placement(z)
         assert placement is not None, f"Placement failed for Z={z}"
         period, group, block = placement
         config, shells = generate_electron_config(z)
-        features = engineer_features(z, period, group, block)
-        
-        preds = {}
-        for target in ["atomic_mass", "density", "melt", "boil"]:
-            m = model_data["models"][target]
-            X = np.array([features], dtype=np.float64)
-            X_scaled = (X - np.array(m["scaler_mean"])) / np.array(m["scaler_scale"])
-            powers = np.array(m["poly_powers"])
-            
-            X_poly_row = np.ones(len(powers))
-            for i, power in enumerate(powers):
-                val = 1.0
-                for j, p in enumerate(power):
-                    if p > 0:
-                        val *= X_scaled[0, j] ** p
-                X_poly_row[i] = val
-            
-            pred = np.dot(X_poly_row, m["coefficients"]) + m["intercept"]
-            # Apply clamping
-            if "bounds" in m:
-                pred = max(m["bounds"]["min"], min(m["bounds"]["max"], pred))
-            preds[target] = pred
+        preds = predict_element_properties(z, model_data["models"], period, group, block)
 
-        print(f"    Z={z:3d} (P{period}, G{group:2d}, {block}-block): Mass ~ {preds['atomic_mass']:.1f} u | Density ~ {preds['density']:.2f} g/cm³ | Melt ~ {preds['melt']:.1f} K | Boil ~ {preds['boil']:.1f} K")
+        # Assert physical consistency
+        assert preds["atomic_mass"] > 0, f"Atomic mass non-positive for Z={z}"
+        assert preds["density"] > 0, f"Density non-positive for Z={z}"
+        assert preds["melt"] > 0, f"Melting point non-positive for Z={z}"
+        assert preds["boil"] >= preds["melt"], f"T_boil < T_melt for Z={z}"
+        assert preds["molar_heat"] > 0, f"Molar heat non-positive for Z={z}"
+        assert preds["electronegativity_pauling"] > 0, f"Electronegativity non-positive for Z={z}"
+
+        print(
+            f"    Z={z:3d} (P{period}, G{group:2d}, {block}-block): "
+            f"Mass ~ {preds['atomic_mass']:.1f} u | "
+            f"Density ~ {preds['density']:.2f} g/cm³ | "
+            f"Melt ~ {preds['melt']:.1f} K | "
+            f"Boil ~ {preds['boil']:.1f} K | "
+            f"χ ~ {preds['electronegativity_pauling']:.2f}"
+        )
 
     print("\n" + "=" * 70)
     print("ALL VERIFICATION CHECKS PASSED SUCCESSFULLY (100% QUALITY)")

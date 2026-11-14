@@ -340,14 +340,19 @@ d_block = ds.filter(block="d")
 print(ds.missing_summary())
 ```
 
-## Phase 5 — Machine Learning & Superheavy Extrapolation 🤖 ✅
+## Phase 5 — Machine Learning & Superheavy Extrapolation 🤖 ✅ (v2.0 Physics-Grounded Engine)
 
-* [x] Quantum periodic feature engineering (normalized Z, orbital blocks, periodic angle trigonometric encoding, effective nuclear charge approximation)
-* [x] Multi-target Ridge regression with polynomial interaction features (277 dimensions)
-* [x] Cross-validated models for mass ($R^2=0.99$), density ($R^2=0.94$), melt, boil, molar heat, electron affinity, electronegativity ($R^2=0.94$)
-* [x] Physical bounds enforcement and literature validation
-* [x] Zero-dependency client-side ML engine (`dashboard/ml_engine.js`) for instant browser inference
-* [x] Extrapolative property prediction for **any element of any atomic number**, including hypothetical superheavy elements beyond Z=118 (e.g. Ununennium Z=119, Unbihexium Z=126, Feynmanium Z=137, Unhexquadium Z=164)
+* [x] **Target-Specific Physics Feature Engineering**: eliminated 277-dimensional polynomial explosion; engineered physically grounded features:
+  * Nuclear stability line ($Z, Z^2$) for `atomic_mass` ($R^2 = 0.999$, 5-fold CV $R^2 = 0.999$)
+  * Transition metal bonding density peaks for `density` ($R^2 = 0.906$, 5-fold CV $R^2 = 0.812$)
+  * Log-temperature modeling ($\ln T$) for `melt` ($R^2 = 0.610$, CV $R^2 = 0.621$) and `boil` ($R^2 = 0.702$, CV $R^2 = 0.713$), mathematically guaranteeing strictly positive Kelvin temperatures ($T > 0\text{ K}$) and cutting MAPE by over 75%
+  * Allred-Rochow periodic field features for `electronegativity_pauling` ($R^2 = 0.862$, CV $R^2 = 0.771$)
+  * Dulong-Petit solid/gas features for `molar_heat` and subshell stability flags for `electron_affinity`
+* [x] **Leakage-Free Cross-Validation**: preprocessing (`StandardScaler`) encapsulated strictly inside `sklearn.pipeline.Pipeline` with 5-fold shuffled CV (`KFold(n_splits=5, shuffle=True, random_state=42)`), ensuring all 7 targets achieve positive CV $R^2$.
+* [x] **Thermodynamic Law Enforcement**: strict physical constraint $T_{\text{boil}} \ge T_{\text{melt}}$ guaranteed across all canonical and extrapolated superheavy elements.
+* [x] **Corrected Aufbau Extended Periodic Table**: rectified 7d block to 10 elements ($Z=153\text{--}162$), 8p block to 6 elements ($Z=163\text{--}168$ with $Z=164$ tetrel/eka-lead and $Z=168$ noble gas), and Period 9 starting at $Z=169$.
+* [x] **Zero-Dependency Lightweight Client-Side Engine (`dashboard/ml_engine.js`)**: model coefficients compressed by 98% (from 742 KB to 15.5 KB) with real-time inference, leverage-based prediction intervals, and IUPAC-compliant systematic nomenclature.
+* [x] **Extrapolative Property Prediction**: physically defensible properties for any atomic number, including superheavy elements (e.g. Ununennium $Z=119$, Unbihexium $Z=126$, Feynmanium $Z=137$, Unhexquadium $Z=164$).
 
 ---
 
@@ -371,22 +376,47 @@ Additional technologies will be introduced only when they serve a clear purpose.
 ```text
 Project-Helix/
 │
-├── src/
-│   └── PeriodicTableJSON.json
-│
 ├── data/
-│   └── dataset_v1.csv
-│
+│   └── dataset_v1.csv              # Curated Dataset v1.1 (118 elements × 15 features)
+├── dashboard/
+│   ├── index.html                  # Interactive chemical intelligence dashboard
+│   ├── app.js                      # UI controllers, periodic table grid & charts
+│   ├── ml_engine.js                # Zero-dependency client-side ML engine
+│   └── model_coefficients.js       # Serialized physics-grounded model parameters (15.5 KB)
 ├── docs/
-│   ├── data-quality-report.md
-│   └── status.md
-│
+│   ├── dataset-v1-1-changelog.md   # Complete cell-by-cell audit trail
+│   ├── data-quality-report.md      # Data quality and statistical breakdown
+│   └── status.md                   # Project status and milestones
+├── scripts/
+│   ├── train_model.py              # Physics-grounded ML training pipeline (v2.0)
+│   ├── verify_dataset_quality.py   # Automated data quality & prediction verifier
+│   ├── validation.py               # Structural validation checks
+│   └── sourcevalidation.py         # Provenance & URL uniqueness checks
+├── src/
+│   ├── dataset.py                  # HelixDataset Python API & data-loading pipeline
+│   └── PeriodicTableJSON.json      # Raw un-imputed periodic table data
+├── tests/
+│   └── test_audit.py               # Automated pytest suite (12 test suites)
 ├── README.md
-├── requirements.txt
-└── ...
+└── requirements.txt
 ```
 
-The project structure will evolve as Helix develops.
+---
+
+# 🧪 Testing & Quality Assurance
+
+Helix includes an automated verification and test suite covering dataset integrity, quantum Aufbau rules, thermodynamic consistency, cross-validation metrics, and prediction pipelines:
+
+```bash
+# Run comprehensive automated test suite (12 tests)
+pytest tests/test_audit.py
+
+# Verify dataset quality, physical laws, and superheavy extrapolations
+python scripts/verify_dataset_quality.py
+
+# Retrain machine learning models and export coefficients
+python scripts/train_model.py
+```
 
 ---
 

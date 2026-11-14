@@ -1014,6 +1014,12 @@ h1 em {
 .pred-match.good {
   color: var(--accent);
 }
+.pred-match.ok {
+  color: var(--muted);
+}
+.pred-match.poor {
+  color: #f87171;
+}
 .pred-confidence {
   font: 400 10px var(--mono);
   color: var(--muted);
